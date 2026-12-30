@@ -1,6 +1,6 @@
 # G.U.L.P Software: Website
 
-The official website of **G.U.L.P Software**, live at https://g-u-l-p.github.io
+The official website of **G.U.L.P Software**, live at https://g-u-l-p-software.github.io
 
 ## About
 A simple site that presents our apps and links to their downloads.
