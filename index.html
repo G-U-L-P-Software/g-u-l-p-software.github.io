@@ -57,7 +57,6 @@ nav{position:fixed;top:3px;left:0;right:0;z-index:100;display:flex;align-items:c
 
 /* HERO */
 #hero{position:relative;min-height:100vh;display:grid;place-items:center;text-align:center;padding:150px 6vw 90px;background:radial-gradient(circle at 50% 30%,#1b3354,var(--bg) 70%)}
-#vanta{position:absolute;inset:0;z-index:0}
 #hero::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(7,8,13,.35),rgba(7,8,13,.15) 40%,var(--bg) 98%)}
 .hc{position:relative;z-index:2}
 .kick{letter-spacing:.5em;font-size:13px;color:var(--gold2);text-transform:uppercase;animation:fade 1.4s .2s both}
@@ -119,6 +118,20 @@ footer b{color:var(--gold2);font-weight:400;letter-spacing:.1em}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}}
 </style>
 <link rel="stylesheet" href="extras.css">
+<style>
+/* Lightweight sky and performance settings */
+#clouds{position:absolute;inset:0;overflow:hidden;z-index:0;background:linear-gradient(180deg,#5fa9c6,#78c6df 35%,#f0c3a0 75%,#1b3354)}
+#clouds div{position:absolute;top:0;bottom:0;left:0;width:200%;background-size:50% 100%;background-repeat:repeat-x;animation:sky 150s linear infinite;will-change:transform}
+#clouds div+div{animation-duration:90s;opacity:.75}
+#clouds.off div{animation-play-state:paused}
+@keyframes sky{to{transform:translate3d(-50%,0,0)}}
+h1{filter:none}
+h1 span{animation:pop .9s cubic-bezier(.2,1.6,.4,1) both;text-shadow:0 2px 8px rgba(0,0,0,.45),0 0 30px var(--gold)}
+nav{backdrop-filter:none;background:rgba(7,8,13,.82)}
+.card{backdrop-filter:none}
+.bg{background-attachment:scroll}
+@media(prefers-reduced-motion:reduce){#clouds div{animation:none}}
+</style>
 </head>
 <body>
 <div class="cur"></div><div class="cur2"></div><div class="prog"></div>
@@ -141,7 +154,7 @@ footer b{color:var(--gold2);font-weight:400;letter-spacing:.1em}
 <div class="ticker"><div id="tk"></div></div>
 
 <header id="hero">
-  <div id="vanta"></div>
+  <div id="clouds" aria-hidden="true"></div>
   <div class="hc">
     <div class="kick">Software studio · Founded by Daniel </div>
     <h1 id="title">G.U.L.P Software</h1>
@@ -211,8 +224,6 @@ footer b{color:var(--gold2);font-weight:400;letter-spacing:.1em}
 <footer>&copy; 2026 G.U.L.P Software &middot; Founded and owned by <b>Daniel</b><br>
 <a href="https://github.com/G-U-L-P-Software" style="color:var(--gold)">GitHub</a> &middot; <a href="about.html" style="color:var(--gold)">About</a> &middot; <a href="habit-tracker.html" style="color:var(--gold)">Habit Tracker</a></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.clouds.min.js"></script>
 <script>
 // Edit the ticker text here
 var news=["3 projects out now · Project Hail Coding, Habit Tracker, Auto Texter Pro","Habit Tracker v1.1 in progress","One more project on the way","Free · Open source · Private"];
@@ -239,8 +250,28 @@ addEventListener('mousemove',function(e){x=e.clientX;y=e.clientY;c1.style.left=x
 (function f(){rx+=(x-rx)*.15;ry+=(y-ry)*.15;c2.style.left=rx+'px';c2.style.top=ry+'px';requestAnimationFrame(f)})();
 document.querySelectorAll('a,button,.card').forEach(function(e){e.addEventListener('mouseenter',function(){c2.classList.add('big')});e.addEventListener('mouseleave',function(){c2.classList.remove('big')})});
 
-// Vanta clouds (runs only in the hero; falls back to the gradient)
-try{if(window.VANTA&&!matchMedia('(prefers-reduced-motion:reduce)').matches){VANTA.CLOUDS({el:'#vanta',mouseControls:true,touchControls:true,skyColor:0x78c6df,cloudColor:0xc9d8f2,cloudShadowColor:0x1b3354,sunColor:0xffa24c,sunGlareColor:0xff6633,sunlightColor:0xffb06a,speed:.8,scale:3,scaleMobile:6})}}catch(e){}
+// Clouds: painted once on a small canvas, then only slid sideways by CSS (very cheap).
+(function(){
+ var box=document.getElementById('clouds');
+ function paint(seed,cover,rgb,shade){
+  var W=768,H=384,c=document.createElement('canvas');c.width=W;c.height=H;
+  var x=c.getContext('2d'),img=x.createImageData(W,H),d=img.data;
+  function r(i,j){var n=Math.sin(i*127.1+j*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)}
+  function noise(u,v,p){var i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;a=a*a*(3-2*a);b=b*b*(3-2*b);
+   var l=r(i%p,j),m=r((i+1)%p,j),n=r(i%p,j+1),o=r((i+1)%p,j+1);return l+(m-l)*a+(n-l)*b+(l-m-n+o)*a*b}
+  function fbm(u,v){var t=0,amp=.5,p=6,k;for(k=0;k<5;k++){t+=amp*noise(u*p,v*p*.9,p);p*=2;amp*=.5}return t}
+  for(var py=0;py<H;py++)for(var px=0;px<W;px++){
+   var u=px/W,v=py/H,n=fbm(u,v),a=Math.min(1,Math.max(0,(n-cover)*4));
+   a*=Math.min(1,Math.max(0,(v-.12)*3));
+   var lit=Math.min(1,Math.max(0,(n-fbm(u,v+.05))*6+.6)),i=(py*W+px)*4,k;
+   for(k=0;k<3;k++)d[i+k]=shade[k]+(rgb[k]-shade[k])*lit;
+   d[i+3]=a*255}
+  x.putImageData(img,0,0);
+  var el=document.createElement('div');el.style.backgroundImage='url('+c.toDataURL()+')';box.appendChild(el)}
+ paint(1,.44,[201,216,242],[92,118,160]);
+ paint(7,.50,[255,232,214],[120,132,165]);
+ new IntersectionObserver(function(e){box.classList.toggle('off',!e[0].isIntersecting)}).observe(box);
+})();
 </script>
 </body>
 </html>
