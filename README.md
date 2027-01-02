@@ -10,4 +10,4 @@ The pages are plain `.html` files. Change the text, save, and the site updates i
 
 ## Copyright
 © 2026 G.U.L.P Software. Founded and owned by **Daniel**.
-Released under the MIT License (see `LICENSE`).  
+Released under the MIT License (see `LICENSE`). 
